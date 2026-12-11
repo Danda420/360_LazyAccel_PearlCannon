@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>360&deg; Lazy Accel Pearl Cannon Calculator</title>
+<link rel="icon" href="https://static.wikia.nocookie.net/minecraft_gamepedia/images/f/f6/Ender_Pearl_JE3_BE2.png/revision/latest/thumbnail/width/360/height/360?cb=20200512195721" />
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #121212; --panel: #1f1f1f; --panel-2: #171717; --line: #333333;
+    --ink: #ffffff; --ink-dim: #aaaaaa; --ink-faint: #979797;
+    --blue: #3b82f6; --blue-bright: #60a5fa; --amber: #f59e0b; --red: #ef4444;
+  }
+  *{ box-sizing: border-box; }
+  body{ margin:0; background: var(--bg); color: var(--ink); font-family: 'Inter', sans-serif; min-height: 100vh; }
+  .wrap{ max-width: 880px; margin: 0 auto; padding: 0 20px 60px; }
+  .header-container{ background: var(--panel); padding: 28px 20px; margin-bottom: 28px; }
+  .header-inner{ max-width: 880px; margin: 0 auto; padding: 0 20px; }
+  h1{ font-size: 28px; font-weight: 800; margin: 0 0 4px; }
+  .subtitle{ color: var(--ink-dim); font-size: 14px; margin: 0; max-width: 620px; line-height: 1.5; }
+ 
+  .grid2{ display: grid; grid-template-columns: 1fr 1fr; gap: 16px; align-items: start; }
+  @media (max-width: 640px){ .grid2{ grid-template-columns: 1fr; } }
+ 
+  .card{ background: var(--panel); border-radius: 0.75rem; padding: 18px 20px; box-shadow: 0 4px 8px rgba(0,0,0,0.2); transition: box-shadow 0.2s; }
+  .card:hover{ box-shadow: 0 6px 14px rgba(0,0,0,0.3); }
+  .panel-label{ font-size: 12px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; color: var(--blue-bright); margin: 0 0 14px; }
+ 
+  .coord-row{ display:flex; gap: 10px; }
+  .field{ flex:1; }
+  label{ display:block; font-size: 12px; color: var(--ink-faint); margin-bottom: 6px; }
+  input[type="number"]{
+    width: 100%; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink);
+    font-size: 15px; padding: 10px 12px; border-radius: 0.5rem; outline: none;
+  }
+  input[type="number"]:focus{ border-color: var(--blue); }
+  .hint{ font-size: 12px; color: var(--ink-faint); margin: 6px 0 0; line-height: 1.4; }
+ 
+  button.solve{
+    margin-top: 18px; width: 100%; background: var(--blue); color: #fff; border: none; font-weight: 600;
+    font-size: 14px; letter-spacing: 0.3px; padding: 13px; border-radius: 0.5rem; cursor: pointer; transition: background 0.15s ease;
+  }
+  button.solve:hover{ background: var(--blue-bright); }
+ 
+  .results{ margin-top: 20px; display: flex; flex-direction: column; gap: 20px; }
+  .hidden{ display:none !important; }
+ 
+  .load-times{ display:grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 2px; }
+  @media (max-width: 520px){ .load-times{ grid-template-columns: 1fr; } }
+  .load-card{ background: var(--panel-2); border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 0.5rem; padding: 14px 16px; }
+  .load-card.red{ border-left-color: #ff5c5c; }
+  .load-card .axis{ font-size: 12px; color: var(--blue-bright); letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600; }
+  .load-card.red .axis{ color: #ff8a8a; }
+  .load-card .time{ font-size: 28px; font-weight: 800; margin-top: 4px; }
+  .load-card .time span{ font-size: 14px; color: var(--ink-faint); font-weight: 400; }
+  .load-card .stacks{ color: var(--ink-faint); font-size: 13px; margin-top: 2px; }
+  .load-card.off .time{ color: var(--ink-faint); }
+ 
+  .landing-details{ margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); font-size: 14px; color: var(--ink-dim); line-height: 1.6; }
+  .landing-details b{ color: var(--ink); }
+  .error-text{ margin-top: 4px; font-size: 12.5px; color: var(--ink-faint); }
+  .warn-text{ margin-top: 8px; font-size: 12.5px; color: var(--amber); line-height: 1.5; }
+ 
+  .toggle-row{ display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .toggle-label{ font-size: 13px; color: var(--ink-dim); line-height: 1.4; }
+  .toggle-label b{ color: var(--ink); font-weight: 600; }
+  .switch{ position: relative; width: 42px; height: 24px; flex: none; margin: 0; }
+  .switch input{ opacity: 0; width: 0; height: 0; position: absolute; }
+  .slider{ position: absolute; inset: 0; background: var(--line); border-radius: 24px; cursor: pointer; transition: background 0.15s; }
+  .slider:before{ content: ""; position: absolute; height: 18px; width: 18px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: transform 0.15s; }
+  .switch input:checked + .slider{ background: var(--blue); }
+  .switch input:checked + .slider:before{ transform: translateX(18px); }
+  .switch input:focus-visible + .slider{ outline: 2px solid var(--blue-bright); outline-offset: 2px; }
+ 
+  .version-group{ display: flex; gap: 8px; margin-top: 4px; }
+  .version-btn{
+    flex: 1; background: var(--panel-2); border: 1px solid var(--line); color: var(--ink-dim); font-size: 13px; font-weight: 600;
+    padding: 9px 8px; border-radius: 0.5rem; cursor: pointer; transition: all 0.12s ease; text-align: center; user-select: none;
+  }
+  .version-btn:hover{ border-color: var(--blue); color: var(--ink); }
+  .version-btn.active{ background: var(--blue); border-color: var(--blue); color: #fff; }
+ 
+ 
+  .rom{
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 15px; color: var(--ink); letter-spacing: 1px; word-break: break-word;
+    background: var(--panel-2); border: 1px solid var(--line); border-radius: 0.5rem; padding: 10px 12px; margin: 6px 0 14px;
+  }
+  .pins-x{ color: #4da6ff; } .pins-z{ color: #ff5c5c; } .pins-axis{ color: #a6ff3a; }
+ 
+  details.rank{ margin-top: 16px; border-top: 1px solid var(--line); padding-top: 12px; }
+  details.rank summary{ cursor: pointer; font-size: 12px; color: var(--blue-bright); letter-spacing: 0.5px; text-transform: uppercase; font-weight: 600; }
+  .rank-scroll{ overflow-x: auto; margin-top: 10px; }
+  table.rank-table{ width: 100%; border-collapse: collapse; font-size: 12.5px; color: var(--ink-dim); font-variant-numeric: tabular-nums; }
+  .rank-table th{ text-align: left; font-weight: 600; color: var(--ink-faint); padding: 6px 10px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  .rank-table td{ padding: 6px 10px; border-bottom: 1px solid var(--panel-2); white-space: nowrap; }
+  .rank-table tr.top td{ color: var(--ink); font-weight: 600; }
+  .rank-table tr.out td{ color: var(--ink-faint); opacity: 0.7; }
+  .rank-table tr.clickable{ cursor: pointer; }
+  .rank-table tr.clickable:hover td, .rank-table tr.clickable.open td{ background: var(--panel-2); }
+  .rank-table tr.clickable td:first-child::before{ content: "\25B8"; display: inline-block; width: 1em; color: var(--ink-faint); }
+  .rank-table tr.clickable.open td:first-child::before{ content: "\25BE"; }
+  .rank-table tr.detail td{ white-space: normal; background: var(--panel-2); padding: 10px 14px 14px; color: var(--ink-dim); line-height: 1.6; }
+  .rank-table tr.detail .rom{ margin: 6px 0 8px; background: var(--bg); }
+</style>
+</head>
+<body>
+ 
+<div class="header-container">
+  <div class="header-inner">
+    <h1>360&deg; Lazy Accel Pearl Cannon Calculator</h1>
+    <p class="subtitle">Enter the cannon origin and the target. Solves the axis selection and the 8-bit, 5-bit and 4-bit counters for both axes, then gives the binary values for you to encode the ROM with.</p>
+  </div>
+</div>
+ 
+<div class="wrap">
+  <div class="grid2">
+    <div class="card">
+      <p class="panel-label">Cannon origin</p>
+      <div class="coord-row">
+        <div class="field"><label for="originX">X</label><input type="number" id="originX" placeholder="e.g. 0"></div>
+        <div class="field"><label for="originZ">Z</label><input type="number" id="originZ" placeholder="e.g. 0"></div>
+      </div>
+      <div class="hidden" id="originYRow" style="margin-top: 10px;">
+        <label for="originYIn">Launch Y</label>
+        <input type="number" id="originYIn" placeholder="e.g. 200">
+        <p class="hint">Required.</p>
+      </div>
+ 
+      <div class="toggle-row" id="dimRow">
+        <div class="toggle-label"><b id="dimName">Overworld</b><br>Off = Overworld (Y 320), on = Nether (Y 256)</div>
+        <label class="switch"><input type="checkbox" id="nether" onchange="updateUI()"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-label"><b>Custom Y Origin</b><br>Input your own launch height</div>
+        <label class="switch"><input type="checkbox" id="customOrigin" onchange="updateUI()"><span class="slider"></span></label>
+      </div>
+      <div class="toggle-row">
+        <div class="toggle-label"><b>No Y motion / Straight shot</b><br>Turn this on if you disabled the Y Motion "boost" TNT duper</div>
+        <label class="switch"><input type="checkbox" id="noY"><span class="slider"></span></label>
+      </div>
+    </div>
+ 
+    <div class="card">
+      <p class="panel-label">Target coordinate</p>
+      <div class="coord-row">
+        <div class="field"><label for="targetX">X</label><input type="number" id="targetX" placeholder="e.g. 10000"></div>
+        <div class="field"><label for="targetZ">Z</label><input type="number" id="targetZ" placeholder="e.g. 20000"></div>
+      </div>
+      <div class="hidden" id="targetYRow" style="margin-top: 10px;">
+        <label for="targetY">Target Y</label>
+        <input type="number" id="targetY" placeholder="e.g. 128">
+      </div>
+ 
+      <div class="toggle-row">
+        <div class="toggle-label"><b>Custom target Y</b><br>Default landing is 1 below the launch Y</div>
+        <label class="switch"><input type="checkbox" id="customTarget" onchange="updateUI()"><span class="slider"></span></label>
+      </div>
+ 
+      <div class="hidden" id="modeBlock" style="margin-top:14px;">
+        <label>Landing type</label>
+        <div class="version-group" id="modeGroup">
+          <div class="version-btn active" data-mode="stopper" onclick="selectMode(this)">Stopper block</div>
+          <div class="version-btn" data-mode="full" onclick="selectMode(this)">Full trajectory</div>
+        </div>
+      </div>
+    </div>
+  </div>
+ 
+  <button class="solve" onclick="solve()">Solve</button>
+  <div class="results" id="results"></div>
+</div>
+ 
+<script>
+// tnt motion list
+const VB = {
+  N: { x: -0.03520895565065828,  z: -6.601237321527761 },
+  S: { x: -0.036299620896764515, z:  8.214343645269858 },
+  E: { x:  6.601237321527682,    z:  0.0352089556506565 },
+  W: { x: -8.214343645269848,    z:  0.03629962089676453 }
+};
+const V1 = {
+  N: { x: -0.0025687972238502064, z: 0.04204946323029557 },
+  S: { x: 7.405209320565948E-4,    z: 0.5461347075201669 },
+  E: { x: -0.04204946323029446,   z: 0.002568797223850041 },
+  W: { x: -0.5461347075201599,   z: -7.405209320565844E-4 }
+};
+ 
+// last TNT before launch for that sweet Y motion
+const YACCEL_MOT = { x: -0.5205052099941618, y: 0.9955883133724206, z: 0.017380184431766324 };
+const OFFSET = { x: 0.5, y: 0.01, z: 0.635 }; 
+ 
+const DRAG = Math.fround(0.99), GRAV = 0.03;
+const KLIM = 400, MIN_MARGIN = 0.01, MIN_INSIDE = 0.2;
+const ACCEPT = 3; // idk js incase i wanna make changes later
+ 
+const C8_MAX = 255, C5_MAX = 31, C4_MAX = 15;
+const U_MAX = C8_MAX * 32 + C5_MAX;
+ 
+// timings (ticks)
+const T = { 
+  align: 340,
+  prime: 26,
+  mainPerCount: 328,
+  transition: 38,
+  fineSpan: 240,
+  fineSpanGaps: 30,
+  removal: 397
+};
+ 
+const AXIS_NAME = { N:'North', E:'East', S:'South', W:'West' };
+ 
+const S = [0], Tt = [0];
+(function(){ let p = 1; for (let k = 1; k < KLIM + 3; k++) { p *= DRAG; S[k] = S[k-1] + p; Tt[k] = Tt[k-1] + S[k]; } })();
+ 
+function yAt(K, vy0, ly){ return ly + vy0 * S[K] - GRAV * Tt[K]; }
+function landTick(vy0, ly, plane){
+  for (let K = 1; K < KLIM - 1; K++) if (yAt(K, vy0, ly) > plane && yAt(K + 1, vy0, ly) <= plane) return K;
+  return null;
+}
+ 
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const COMBOS = [['E','N'], ['E','S'], ['W','N'], ['W','S']];
+ 
+function searchK(K, dx, dz, ctx, collect, hOver){
+  const h = hOver !== undefined ? hOver : S[K], A = VB[dx], B = VB[dz], a1 = V1[dx], b1 = V1[dz];
+  const det = A.x * B.z - B.x * A.z;
+  const nx = (ctx.tx - ctx.lx) / h - YACCEL_MOT.x, nz = (ctx.tz - ctx.lz) / h - YACCEL_MOT.z;
+  let best = null;
+  for (let f = 0; f <= C4_MAX; f++) for (let g = 0; g <= C4_MAX; g++) {
+    const rx = nx - a1.x * f - b1.x * g, rz = nz - a1.z * f - b1.z * g;
+    const bu = Math.round((rx * B.z - rz * B.x) / det), bw = Math.round((A.x * rz - A.z * rx) / det);
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+      const u = clamp(bu + i, 0, U_MAX), w = clamp(bw + j, 0, U_MAX);
+      const mx = YACCEL_MOT.x + A.x * u + B.x * w + a1.x * f + b1.x * g;
+      const mz = YACCEL_MOT.z + A.z * u + B.z * w + a1.z * f + b1.z * g;
+      const px = ctx.lx + h * mx, pz = ctx.lz + h * mz;
+      const err = Math.sqrt((px - ctx.tx) ** 2 + (pz - ctx.tz) ** 2);
+      const n = 10 * (u + w) + f + g;
+      const c = { K, dx, dz, u, w, f, g, mx, mz, x: px, z: pz, err, n };
+      if (collect) collect.push(c);
+      if (!best || err < best.err - 1e-9 || (Math.abs(err - best.err) <= 1e-9 && n < best.n)) best = c;
+    }
+  }
+  return best;
+}
+ 
+function axisTicks(c8, c5, c4){
+  const gap = T.fineSpan / T.fineSpanGaps;
+  let t = T.mainPerCount * c8;
+  if (c5 > 0) t += T.transition + (c5 - 1) * gap;
+  if (c4 > 0) t += T.transition + (c4 - 1) * gap;
+  return t;
+}
+ 
+function finalize(c, ctx, stopper){
+  c.c8x = c.u >> 5; c.c5x = c.u & 31; c.c8z = c.w >> 5; c.c5z = c.w & 31;
+  c.plane = ctx.plane;
+  c.y = yAt(c.K, ctx.vy0, ctx.ly);
+  c.flight = c.K;
+  const h2 = S[c.K + 1];
+  c.next = { x: ctx.lx + h2 * c.mx, y: yAt(c.K + 1, ctx.vy0, ctx.ly), z: ctx.lz + h2 * c.mz };
+  c.axT = axisTicks(c.c8x, c.c5x, c.f); c.azT = axisTicks(c.c8z, c.c5z, c.g);
+  c.accel = Math.max(c.axT, c.azT);
+  c.wait = Math.round(T.align + T.prime + c.accel + T.removal);
+  return c;
+}
+ 
+function rankFull(list){
+  const seen = new Set(), out = [];
+  list.sort((a, b) => a.err - b.err || a.n - b.n);
+  for (const c of list) {
+    const key = [c.dx, c.dz, c.u, c.w, c.f, c.g].join();
+    if (seen.has(key)) continue;
+    seen.add(key); out.push(c);
+    if (out.length === 10) break;
+  }
+  return { list: out, bestErr: out[0].err, accepted: out.length, tol: Infinity };
+}
+ 
+function rankStopper(list){
+  const bestErr = list.reduce((m, c) => Math.min(m, c.err), Infinity);
+  const tol = Math.max(ACCEPT, bestErr);
+  const ok = list.filter(c => c.err <= tol + 1e-9), rest = list.filter(c => c.err > tol + 1e-9);
+  ok.sort((a, b) => a.n - b.n || a.K - b.K || a.err - b.err);
+  rest.sort((a, b) => a.err - b.err);
+  const seen = new Set(), out = [];
+  for (const c of ok.concat(rest)) {
+    const key = [c.K, c.dx, c.dz, c.u, c.w, c.f, c.g].join();
+    if (seen.has(key)) continue;
+    seen.add(key); out.push(c);
+    if (out.length === 10) break;
+  }
+  return { list: out, bestErr, tol, accepted: ok.length };
+}
+ 
+function pathCells(p, q){
+  const P = [p.x, p.y, p.z], D3 = [q.x - p.x, q.y - p.y, q.z - p.z];
+  const len = Math.hypot(D3[0], D3[1], D3[2]);
+  const cell = P.map(Math.floor), step = D3.map(Math.sign), tMax = [0,0,0], tDelta = [0,0,0];
+  for (let i = 0; i < 3; i++) {
+    if (D3[i] === 0) { tMax[i] = Infinity; tDelta[i] = Infinity; continue; }
+    const nextB = step[i] > 0 ? cell[i] + 1 : cell[i];
+    tMax[i] = (nextB - P[i]) / D3[i];
+    tDelta[i] = Math.abs(1 / D3[i]);
+  }
+  const cells = [];
+  for (let guard = 0; guard < 100000; guard++) {
+    let i = 0;
+    if (tMax[1] < tMax[i]) i = 1;
+    if (tMax[2] < tMax[i]) i = 2;
+    if (tMax[i] > 1) break;
+    cell[i] += step[i];
+    cells.push({ x: cell[0], y: cell[1], z: cell[2], margin: tMax[i] * len });
+    tMax[i] += tDelta[i];
+  }
+  return cells;
+}
+ 
+function stopperInfo(c){
+  const len = Math.hypot(c.next.x - c.x, c.next.y - c.y, c.next.z - c.z);
+  const cells = pathCells({ x: c.x, y: c.y, z: c.z }, c.next);
+  if (!cells.length) return null;
+  cells.forEach((k, i) => { k.inside = (i + 1 < cells.length ? cells[i + 1].margin : len) - k.margin; });
+  const solid = cells.filter(k => k.inside >= MIN_INSIDE);
+  const safe = solid.length ? solid[solid.length - 1] : cells[cells.length - 1];
+  const lx0 = Math.floor(c.x), lz0 = Math.floor(c.z);
+  const far = k => Math.max(Math.abs(k.x - lx0), Math.abs(k.z - lz0)) >= 2;
+  const ok = k => k.margin >= MIN_MARGIN && k.inside >= MIN_INSIDE;
+  const close = cells.find(k => far(k) && ok(k)) || cells.find(ok) || safe;
+  return { safe, close };
+}
+ 
+// UI Stuff
+let mode = 'stopper', lastRank = [], lastStopper = false;
+const val = id => document.getElementById(id).value;
+const chk = id => document.getElementById(id).checked;
+ 
+function updateUI(){
+  const co = chk('customOrigin'), ct = chk('customTarget');
+  document.getElementById('dimName').textContent = chk('nether') ? 'Nether' : 'Overworld';
+  document.getElementById('dimRow').classList.toggle('hidden', co);
+  document.getElementById('originYRow').classList.toggle('hidden', !co);
+  document.getElementById('targetYRow').classList.toggle('hidden', !ct);
+  const stopperAvail = co || ct;
+  document.getElementById('modeBlock').classList.toggle('hidden', !stopperAvail);
+  if (!stopperAvail) { mode = 'stopper'; setActive('modeGroup', 'mode', 'stopper'); }
+}
+function setActive(group, attr, v){
+  document.querySelectorAll('#' + group + ' .version-btn').forEach(b => b.classList.toggle('active', b.dataset[attr] === v));
+}
+function selectMode(el){ mode = el.dataset.mode; setActive('modeGroup', 'mode', mode); updateUI(); }
+ 
+// encoding
+const std = (v, n) => v.toString(2).padStart(n, '0');
+function romParts(c){
+  return {
+    z: [std(c.g, 4), std(c.c5z, 5), std(c.c8z, 8)],
+    x: [std(c.c8x, 8), std(c.c5x, 5), std(c.f, 4).split('').reverse().join('')],
+    axis: (c.dz === 'S' ? '1' : '0') + (c.dx === 'W' ? '1' : '0')
+  };
+}
+function romHTML(c){
+  const r = romParts(c);
+  return `<span class="pins-axis">${r.axis}</span> <span class="pins-z">${r.z.join(' ')}</span> <span class="pins-x">${r.x.join(' ')}</span>`;
+}
+const selName = c => (c.dz === 'N' ? 'North' : 'South') + (c.dx === 'E' ? 'east' : 'west');
+ 
+// time formatting
+function formatTicks(t){
+  const totalSec = t / 20, h = Math.floor(totalSec / 3600), m = Math.floor((totalSec % 3600) / 60), s = Math.floor(totalSec % 60);
+  const parts = [];
+  if (h > 0) parts.push(`${h}h`);
+  if (h > 0 || m > 0) parts.push(`${m}m`);
+  parts.push(`${s}s`);
+  return parts.join(' ');
+}
+const fmtN = n => n.toLocaleString('en-US');
+const posFmt = p => `${p.x.toFixed(3)}, ${p.y.toFixed(3)}, ${p.z.toFixed(3)}`;
+const blockFmt = b => `${b.x}, ${b.y}, ${b.z}`;
+ 
+const brief = (a, b, c) => `${a}&middot;${b}&middot;${c}`;
+ 
+function stopperHTML(c, ctx){
+  const st = stopperInfo(c);
+  if (!st) return '';
+  return `<br>Stopper block: <b>${blockFmt(st.close)}</b>`;
+}
+ 
+function landingBlockHTML(c, stopper){
+  const b = { x: Math.floor(c.x), y: Math.floor(c.y) - 1, z: Math.floor(c.z) };
+  return `<br>Landing block: <b>${blockFmt(b)}</b>`;
+}
+ 
+function rankHTML(rank, stopper, ctx){
+  lastRank = rank.list; lastStopper = stopper;
+  const rows = rank.list.map((c, i) => {
+    const out = stopper && c.err > rank.tol + 1e-9;
+    return `<tr class="clickable ${i === 0 ? 'top' : ''} ${out ? 'out' : ''}" id="r${i}" onclick="toggleDetail(${i})">
+        <td>${i + 1}</td><td>${selName(c)}</td>
+        <td>${c.dx} ${brief(c.c8x, c.c5x, c.f)}</td><td>${c.dz} ${brief(c.c8z, c.c5z, c.g)}</td>
+        <td>${fmtN(c.n)}</td><td>${c.flight}</td><td>${c.err.toFixed(1)}</td><td>${formatTicks(c.wait)}</td>
+        <td>${c.x.toFixed(1)}, ${c.z.toFixed(1)}</td></tr>
+      <tr class="detail hidden" id="d${i}"><td colspan="9">${detailHTML(c, stopper)}</td></tr>`;
+  }).join('');
+  return `<details class="rank" open><summary>Closest ${rank.list.length} configurations &middot; click a row to show its encoding</summary><div class="rank-scroll"><table class="rank-table">
+      <thead><tr><th>#</th><th>Axis</th><th>E/W (8&middot;5&middot;4)</th><th>N/S (8&middot;5&middot;4)</th><th>TNT</th><th>Flight</th><th>Offset</th><th>Wait</th><th>Landing X, Z</th></tr></thead>
+      <tbody>${rows}</tbody></table></div></details>`;
+}
+ 
+function detailHTML(c, stopper){
+  return `<div class="rom">${romHTML(c)}</div>
+    ${AXIS_NAME[c.dx]}: 8-bit <b>${c.c8x}</b>, 5-bit <b>${c.c5x}</b>, 4-bit <b>${c.f}</b> &middot; ${AXIS_NAME[c.dz]}: 8-bit <b>${c.c8z}</b>, 5-bit <b>${c.c5z}</b>, 4-bit <b>${c.g}</b>
+    <br>Landing: <b>${posFmt(c)}</b>${stopper ? stopperHTML(c) + landingBlockHTML(c, true) : ''}`;
+}
+ 
+function toggleDetail(i){
+  document.getElementById('d' + i).classList.toggle('hidden');
+  document.getElementById('r' + i).classList.toggle('open');
+}
+ 
+function message(label, text){
+  document.getElementById('results').innerHTML = `<div class="card"><p class="panel-label">${label}</p>
+    <div class="landing-details" style="margin-top:0;border-top:none;padding-top:0;">${text}</div></div>`;
+}
+ 
+function renderResults(rank, ctx, stopper){
+  const top = rank.list[0];
+  const warns = [];
+  if (top.err > ACCEPT && (top.u === U_MAX || top.w === U_MAX)) warns.push('This target is beyond what the cannon can reach. The closest options are shown.');
+ 
+  document.getElementById('results').innerHTML = `
+    <div class="card">
+      <p class="panel-label">Counters &dash; ${stopper ? 'Stopper block' : 'Full trajectory'}</p>
+      <div class="landing-details" style="margin-top:0;border-top:none;padding-top:0;">
+        <small class="error-text" style="margin:0;">Binary (<span class="pins-axis">axis</span> &dash; <span class="pins-z">North/South side</span> &dash; <span class="pins-x">East/West side</span>)</small>
+        <div class="rom">${romHTML(top)}</div>
+        Flight time: <b>${top.flight} ticks</b> <span class="error-text">(${(top.flight / 20).toFixed(2)} s)</span>
+        <br>Predicted landing: <b>${posFmt(top)}</b>${stopper ? stopperHTML(top) + landingBlockHTML(top, true) : ''}
+        <br><span class="error-text">Offset from target: <b>~${top.err.toFixed(1)} blocks</b></span>
+        <br>Total TNT: <b>${fmtN(top.n)}</b> <span class="error-text">(${AXIS_NAME[top.dx]}: ${fmtN(320 * top.c8x + 10 * top.c5x + top.f)}, ${AXIS_NAME[top.dz]}: ${fmtN(320 * top.c8z + 10 * top.c5z + top.g)})</span>
+        ${warns.map(w => `<div class="warn-text">${w}</div>`).join('')}
+      </div>
+      ${rankHTML(rank, stopper, ctx)}
+    </div>
+    <div class="card">
+      <p class="panel-label">Estimated wait time</p>
+      <div class="load-card" style="border-left-color: var(--blue);">
+        <div class="time" style="font-size:24px;">${formatTicks(top.wait)}</div>
+        <div class="stacks">${top.wait} Ticks</div>
+      </div>
+    </div>`;
+}
+ 
+function solve(){
+  const oX = parseFloat(val('originX')), oZ = parseFloat(val('originZ'));
+  const tX = parseFloat(val('targetX')), tZ = parseFloat(val('targetZ'));
+  if (isNaN(oX) || isNaN(oZ)) return message('Missing input', 'Enter the cannon origin X and Z.');
+  if (isNaN(tX) || isNaN(tZ)) return message('Missing input', 'Enter a target X and Z.');
+ 
+  const co = chk('customOrigin'), ct = chk('customTarget');
+  let originY = chk('nether') ? 256 : 320;
+  if (co) {
+    originY = parseFloat(val('originYIn'));
+    if (isNaN(originY)) return message('Missing input', 'Enter the Launch Y, or turn off Custom Y origin.');
+  }
+  let plane = originY - 1;
+  if (ct) {
+    plane = parseFloat(val('targetY'));
+    if (isNaN(plane)) return message('Missing input', 'Enter the Target Y, or turn off Custom target Y.');
+  }
+  const stopper = mode === 'stopper' || !(co || ct);
+  const ctx = { lx: oX + OFFSET.x, lz: oZ + OFFSET.z, ly: originY + OFFSET.y, tx: tX, tz: tZ, plane, vy0: chk('noY') ? 0 : YACCEL_MOT.y };
+ 
+  let rank;
+  if (!stopper) {
+    const K = landTick(ctx.vy0, ctx.ly, plane);
+    if (K === null) return message('No solution', 'The pearl never comes down through the landing level after the first tick.');
+    const all = [];
+    COMBOS.forEach(([dx, dz]) => searchK(K, dx, dz, ctx, all));
+    rank = rankFull(all);
+  } else {
+    const cands = [];
+    const stopY = Math.floor(plane);
+    for (let K = 1; K < KLIM - 1; K++) {
+      if (Math.floor(yAt(K, ctx.vy0, ctx.ly)) !== stopY) continue;
+      COMBOS.forEach(([dx, dz]) => searchK(K, dx, dz, ctx, cands));
+    }
+    if (!cands.length) return message('No solution', `At the start of no tick is the pearl between Y ${stopY} and ${stopY + 1}, so a stopper block can't sit at Y ${stopY}. Try another Target Y.`);
+    rank = rankStopper(cands);
+  }
+  rank.list.forEach(c => finalize(c, ctx, stopper));
+  renderResults(rank, ctx, stopper);
+}
+ 
+updateUI();
+</script>
+</body>
+</html>
+ 
